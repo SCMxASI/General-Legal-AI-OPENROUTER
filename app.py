@@ -13,7 +13,7 @@ CORS(app)
 
 # -------------------- GROQ CONFIG --------------------
 
-client = Groq(api_key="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")
+client = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 MODEL_NAME = "llama-3.1-8b-instant"
 
 # -------------------- UTILS --------------------
@@ -188,3 +188,4 @@ if __name__ == "__main__":
         port=int(os.environ.get("PORT", 5000)),
         debug=False
     )
+
