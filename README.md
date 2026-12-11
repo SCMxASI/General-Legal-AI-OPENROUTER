@@ -46,7 +46,7 @@ They use **qwen/qwen3.8-27b** for text understanding, analysis, and generation.
 | **Backend** | Flask (Python) |
 | **AI Model** | qwen/qwen3.8-27b |
 | **PDF Parsing** | pdfplumber |
-| **Hosting** | Netlify (Frontend), Render for backend |
+| **Hosting** | Netlify (Frontend), Render for Backend |
 
 ---
 
