@@ -5,7 +5,7 @@ B.Sc AI & ML, Adithya College of Arts and Science, Coimbatore
 
 ---
 
-## 🔹 Overviewa
+## 🔹 Overview
 
 **Chickle** is a suite of AI-powered web applications designed to simplify complex legal work using advanced Natural Language Processing (NLP) models.  
 Both tools are built with **Flask (Python)** for backend and **HTML, CSS, JS** for frontend.  
