@@ -1,8 +1,11 @@
 /* =========================
-   DOM REFERENCES
+   CONFIG
 ========================= */
 const API_URL = "https://chickle-general-ai-backend.onrender.com/ask";
 
+/* =========================
+   DOM REFERENCES
+========================= */
 const container = document.querySelector(".container");
 const chatsContainer = document.querySelector(".chats-container");
 const promptForm = document.querySelector(".prompt-form");
@@ -76,7 +79,6 @@ const scrollToBottom = () => {
   });
 };
 
-
 const createMessage = (html, ...cls) => {
   const div = document.createElement("div");
   div.classList.add("message", ...cls);
@@ -90,72 +92,82 @@ const cleanLLMResponse = txt =>
     .replace(/As an AI language model.*?(\n|\. )/i, "") // remove boilerplate
     .split("\n")                                       // split lines
     .map(line => line.trim())                          // remove leading/trailing spaces per line
-    .filter(line => line.length > 0)                  // remove empty lines
-    .join("\n");                                      // join lines back
+    .filter(line => line.length > 0)                   // remove empty lines
+    .join("\n");                                       // join lines back
 
+// Compact spacing for bot output (injected once)
+const outputStyle = document.createElement("style");
+outputStyle.textContent = `
+  .md-out > div { margin: 0 0 6px; }
+  .md-out .md-h { margin: 10px 0 3px; }
+  .md-out .md-h:first-child { margin-top: 0; }
+  .md-out .md-li { margin: 0 0 3px; padding-left: 16px; text-indent: -16px; }
+  .md-out > .end-of-response { margin-top: 10px; }
+  .md-out > div:last-child { margin-bottom: 0; }
+`;
+document.head.appendChild(outputStyle);
 
-    
+// Markdown HTML -> tight block layout (no stray <br> gaps)
+const compactHTML = html =>
+  html
+    .replace(/<h([1-6])>([\s\S]*?)<\/h\1>/g, (_, n, t) =>
+      `<div class="md-h"><strong class="subheader-${n <= 3 ? n : "small"}">${t}</strong></div>`)
+    .replace(/<li>([\s\S]*?)<\/li>/g, '<div class="md-li">• $1</div>')
+    .replace(/<p>([\s\S]*?)<\/p>/g, "<div>$1</div>")
+    .replace(/<\/?(ul|ol)>/g, "")
+    .replace(/\n/g, "")
+    .replace(/(<br>\s*)+<\/div>/g, "</div>");
+
+// Put a blank line after a list when normal text follows, so the text
+// is not swallowed into the last bullet (backend strips blank lines)
+const prepareMarkdown = txt => {
+  const isItem = l => /^\s*([-*•]|\d+[.)])\s+/.test(l);
+  const lines = txt.split("\n");
+  const out = [];
+  lines.forEach((line, idx) => {
+    if (idx > 0 && isItem(lines[idx - 1]) && !isItem(line) && line.trim()) out.push("");
+    out.push(line);
+  });
+  return out.join("\n");
+};
+
+// Characters revealed per animation tick (higher = faster on long answers)
+const CHARS_PER_TICK = 4;
+
 const typingEffect = (text, el, wrapper) => new Promise(resolve => {
+  text = prepareMarkdown(text);
   let i = 0;
   let buffer = "";
   const md = window.markdownit({ breaks: true, linkify: true });
 
   const typeChar = () => {
     if (i < text.length && !stopTyping) {
-      buffer += text[i++];
+      buffer += text.slice(i, i + CHARS_PER_TICK);
+      i += CHARS_PER_TICK;
 
-      // normalize consecutive newlines
-      const normalizedBuffer = buffer.replace(/\n{2,}/g, "\n");
-
-      // render full markdown
-      let rendered = md.render(normalizedBuffer);
-
-      // ===== INLINE TRANSFORM =====
-      // paragraphs → <span> + <br>
-      rendered = rendered.replace(/<p>(.*?)<\/p>/g, "$1<br>");
-
-      // headers → inline bold + optional class
-      rendered = rendered.replace(/<h1>(.*?)<\/h1>/g, "<strong class='subheader-1'>$1</strong><br>");
-      rendered = rendered.replace(/<h2>(.*?)<\/h2>/g, "<strong class='subheader-2'>$1</strong><br>");
-      rendered = rendered.replace(/<h3>(.*?)<\/h3>/g, "<strong class='subheader-3'>$1</strong><br>");
-      rendered = rendered.replace(/<h[4-6]>(.*?)<\/h[4-6]>/g, "<strong class='subheader-small'>$1</strong><br>");
-
-      // list items → inline bullet
-      rendered = rendered.replace(/<li>(.*?)<\/li>/g, "• $1<br>");
-
-      // remove extra <br> consecutives
-      rendered = rendered.replace(/(<br>\s*){2,}/g, "<br>");
-
-      // remove all remaining margins from markdown tags
-      rendered = rendered.replace(/<ul>|<\/ul>|<ol>|<\/ol>/g, "");
-
-      el.innerHTML = rendered;
+      // render full markdown, then tighten spacing
+      el.classList.add("md-out");
+      el.innerHTML = compactHTML(md.render(buffer));
 
       scrollToBottom();
       setTimeout(typeChar, 1);
     } else {
-  wrapper.classList.remove("loading");
-  document.body.classList.remove("bot-responding");
+      wrapper.classList.remove("loading");
+      document.body.classList.remove("bot-responding");
 
-  // ADD END-OF-RESPONSE LINE
-  const endLine = document.createElement("div");
-  endLine.className = "end-of-response";
-  endLine.textContent = "—— End of response ——. Ask me anything else!";
-  el.appendChild(endLine);
+      // ADD END-OF-RESPONSE LINE
+      const endLine = document.createElement("div");
+      endLine.className = "end-of-response";
+      endLine.textContent = "—— End of response ——. Ask me anything else!";
+      el.appendChild(endLine);
 
-  scrollToBottom();
-  resolve();
-}
-
+      scrollToBottom();
+      resolve();
+    }
   };
 
   typeChar();
 });
-
-
-
-
-  
 
 /* =========================
    CHAT SCROLL HANDLING
@@ -186,7 +198,11 @@ async function generateResponse(botDiv) {
       formData.append("query", userData.message);
 
       const bytes = Uint8Array.from(atob(userData.file.data), c => c.charCodeAt(0));
-      formData.append("file", new Blob([bytes], { type: userData.file.mime_type }), userData.file.fileName);
+      formData.append(
+        "file",
+        new Blob([bytes], { type: userData.file.mime_type }),
+        userData.file.fileName
+      );
 
       response = await fetch(API_URL, {
         method: "POST",
@@ -208,6 +224,7 @@ async function generateResponse(botDiv) {
     const cleanText = cleanLLMResponse(data.response);
     await typingEffect(cleanText, textEl, botDiv);
   } catch (err) {
+    console.error("[Chickle] Request failed:", err);
     textEl.textContent =
       err.name === "AbortError"
         ? "❌ Response stopped."
@@ -242,7 +259,7 @@ promptForm.addEventListener("submit", async e => {
   const userDiv = createMessage(userHTML, "user-message");
   userDiv.querySelector(".message-text").textContent = msg;
   chatsContainer.appendChild(userDiv);
-  scrollToBottom(true);
+  scrollToBottom();
 
   setTimeout(async () => {
     const botDiv = createMessage(
@@ -252,36 +269,10 @@ promptForm.addEventListener("submit", async e => {
       "loading"
     );
     chatsContainer.appendChild(botDiv);
-    scrollToBottom(true);
+    scrollToBottom();
     await generateResponse(botDiv);
   }, 60);
 });
-
-/* =========================
-   FILE HANDLING
-========================= */
-fileInput.onchange = () => {
-  const file = fileInput.files[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = e => {
-    userData.file = {
-      fileName: file.name,
-      data: e.target.result.split(",")[1],
-      mime_type: file.type,
-      isImage: file.type.startsWith("image/")
-    };
-
-    fileUploadWrapper.classList.add("active");
-  };
-  reader.readAsDataURL(file);
-};
-
-document.querySelector("#cancel-file-btn").onclick = () => {
-  userData.file = {};
-  fileUploadWrapper.className = "file-upload-wrapper";
-};
 
 /* =========================
    STOP RESPONSE
@@ -315,20 +306,10 @@ document.querySelector("#stop-response-btn").onclick = () => {
   scrollLocked = false;
 
   // Show scroll-to-bottom button if needed
-  if (
-    chatsContainer.scrollHeight > chatsContainer.clientHeight &&
-    typeof toggleScrollBtn === "function"
-  ) {
+  if (chatsContainer.scrollHeight > chatsContainer.clientHeight) {
     toggleScrollBtn(true);
   }
-  if (
-    chatsContainer.scrollHeight > chatsContainer.clientHeight &&
-    typeof toggleScrollButtonVisibility === "function"
-  ) {
-    toggleScrollButtonVisibility(true);
-  }
 };
-
 
 /* =========================
    THEME
@@ -344,11 +325,11 @@ themeToggleBtn.onclick = () => {
 };
 
 /* =========================
-   FIX: SUGGESTION BOXES
+   SUGGESTION BOXES
 ========================= */
 document.querySelectorAll(".suggestions-item").forEach(suggestion => {
   suggestion.addEventListener("click", () => {
-    // HARD RESET file UI state (this was missing)
+    // HARD RESET file UI state
     userData.file = {};
     fileUploadWrapper.classList.remove(
       "active",
@@ -362,16 +343,10 @@ document.querySelectorAll(".suggestions-item").forEach(suggestion => {
 });
 
 /* =========================
-   FIX: FILE UPLOAD TRIGGERS
+   FILE UPLOAD TRIGGERS
 ========================= */
-document.querySelector("#add-file-btn").onclick = () => {
-  fileInput.click();
-};
-
-document.querySelector(".file-icon").onclick = () => {
-  fileInput.click();
-};
-
+document.querySelector("#add-file-btn").onclick = () => fileInput.click();
+document.querySelector(".file-icon").onclick = () => fileInput.click();
 
 /* =========================
    FILE HANDLING (PDF ONLY)
@@ -380,8 +355,11 @@ fileInput.addEventListener("change", () => {
   const file = fileInput.files[0];
   if (!file) return;
 
-  // 🚫 HARD BLOCK NON-PDF FILES
-  if (file.type !== "application/pdf") {
+  // HARD BLOCK NON-PDF FILES
+  const isPdf =
+    file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+
+  if (!isPdf) {
     fileInput.value = "";
     userData.file = {};
     alert("Upload PDF only");
@@ -393,18 +371,17 @@ fileInput.addEventListener("change", () => {
   reader.onload = e => {
     const base64String = e.target.result.split(",")[1];
 
-    // restore preview behavior (PDF has no image preview, so safe)
+    // PDF has no image preview, so clear it
     const preview = fileUploadWrapper.querySelector(".file-preview");
     if (preview) preview.src = "";
 
-    // restore exact UI state logic
     fileUploadWrapper.classList.add("active", "file-attached");
     fileUploadWrapper.classList.remove("img-attached");
 
     userData.file = {
       fileName: file.name,
       data: base64String,
-      mime_type: file.type,
+      mime_type: "application/pdf",
       isImage: false
     };
 
@@ -414,10 +391,6 @@ fileInput.addEventListener("change", () => {
 
   reader.readAsDataURL(file);
 });
-
-/* ADD / FILE ICON BUTTONS */
-document.querySelector("#add-file-btn").onclick = () => fileInput.click();
-document.querySelector(".file-icon").onclick = () => fileInput.click();
 
 /* CANCEL FILE — FULL RESET */
 document.querySelector("#cancel-file-btn").onclick = () => {
@@ -429,6 +402,9 @@ document.querySelector("#cancel-file-btn").onclick = () => {
   );
 };
 
+/* =========================
+   DELETE CHATS
+========================= */
 document.querySelector("#delete-chats-btn").addEventListener("click", () => {
   // Clear messages
   chatsContainer.innerHTML = "";
@@ -442,25 +418,19 @@ document.querySelector("#delete-chats-btn").addEventListener("click", () => {
   scrollLocked = true;
 
   // Hide scroll button
-  if (typeof toggleScrollBtn === "function") {
-    toggleScrollBtn(false);
-  }
-  if (typeof toggleScrollButtonVisibility === "function") {
-    toggleScrollButtonVisibility(false);
-  }
+  toggleScrollBtn(false);
 
   // Reset file state
   userData.file = {};
   fileUploadWrapper.className = "file-upload-wrapper";
 
-  // 🔥 RESTORE SUGGESTIONS (THIS WAS MISSING)
+  // RESTORE SUGGESTIONS
   document.querySelector(".suggestions")?.classList.remove("hide");
 
-  // 🔥 REPLAY CHICKLE CORPS ANIMATION
+  // REPLAY CHICKLE CORPS ANIMATION
   wrapper.classList.add("animate-slide");
   setTimeout(() => wrapper.classList.remove("animate-slide"), 600);
 });
-
 
 /* =========================
    INIT
@@ -470,4 +440,3 @@ window.addEventListener("DOMContentLoaded", () => {
   document.body.classList.add("fade-in-bottom");
   setTimeout(() => wrapper.classList.remove("animate-slide"), 600);
 });
-
