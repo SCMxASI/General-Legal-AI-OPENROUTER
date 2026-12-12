@@ -9,7 +9,7 @@ B.Sc AI & ML Graduate
 
 **Chickle** is a suite of AI-powered web applications designed to simplify complex legal work using advanced Natural Language Processing (NLP) models.  
 Both tools are built with **Flask (Python)** for backend and **HTML, CSS, JS** for frontend.  
-They use **nvidia/nemotron-3-ultra-550b-a55b:free** for text understanding, analysis, and generation.
+They use **nvidia/nemotron-3-ultra-550b-a55b:free** AI model for text understanding, analysis, and generation.
 
 ---
 
@@ -19,7 +19,7 @@ They use **nvidia/nemotron-3-ultra-550b-a55b:free** for text understanding, anal
 > A chatbot that answers **legal questions**, explains **laws and clauses**, and helps **summarize legal concepts**.
 
 **Key Features:**
-- Gemini-powered legal reasoning.
+- AI-powered legal reasoning.
 - Handles general legal queries.
 - Markdown-formatted output for clarity.
 - Smooth chat UI built with JavaScript.
