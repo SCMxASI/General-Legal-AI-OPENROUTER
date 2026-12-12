@@ -1,6 +1,0 @@
-Flask
-flask-cors
-pdfplumber
-gunicorn
-openai
-requests
