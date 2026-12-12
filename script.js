@@ -1,6 +1,8 @@
 /* =========================
    DOM REFERENCES
 ========================= */
+const API_URL = "https://chickle-general-ai-backend.onrender.com/ask";
+
 const container = document.querySelector(".container");
 const chatsContainer = document.querySelector(".chats-container");
 const promptForm = document.querySelector(".prompt-form");
@@ -186,13 +188,13 @@ async function generateResponse(botDiv) {
       const bytes = Uint8Array.from(atob(userData.file.data), c => c.charCodeAt(0));
       formData.append("file", new Blob([bytes], { type: userData.file.mime_type }), userData.file.fileName);
 
-      response = await fetch("https://chickle-general-ai-backend.onrender.com"/ask, {
+      response = await fetch(API_URL, {
         method: "POST",
         body: formData,
         signal: controller.signal
       });
     } else {
-      response = await fetch("https://chickle-general-ai-backend.onrender.com"/ask, {
+      response = await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query: userData.message }),
@@ -459,13 +461,6 @@ document.querySelector("#delete-chats-btn").addEventListener("click", () => {
   setTimeout(() => wrapper.classList.remove("animate-slide"), 600);
 });
 
-// Clean every line from extra spaces
-const normalized = response
-  .split('\n')
-  .map(line => line.trim())  // trim both start and end
-  .filter(line => line.length > 0) // remove empty lines
-  .join('\n');
-chat.textContent = normalized;
 
 /* =========================
    INIT
