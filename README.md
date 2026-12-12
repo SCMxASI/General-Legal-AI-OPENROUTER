@@ -1,7 +1,7 @@
 # Chickle Legal AI Tools 
 
 **Developed by Mohamed Asif**  
-B.Sc AI & ML, Adithya College of Arts and Science, Coimbatore
+B.Sc AI & ML Graduate
 
 ---
 
@@ -9,7 +9,7 @@ B.Sc AI & ML, Adithya College of Arts and Science, Coimbatore
 
 **Chickle** is a suite of AI-powered web applications designed to simplify complex legal work using advanced Natural Language Processing (NLP) models.  
 Both tools are built with **Flask (Python)** for backend and **HTML, CSS, JS** for frontend.  
-They use **qwen/qwen3.8-27b** for text understanding, analysis, and generation.
+They use **nvidia/nemotron-3-ultra-550b-a55b:free** for text understanding, analysis, and generation.
 
 ---
 
@@ -34,7 +34,7 @@ They use **qwen/qwen3.8-27b** for text understanding, analysis, and generation.
 - Upload & analyze legal PDFs (contracts, terms, agreements).
 - AI-generated contract creation and suggestions.
 - Markdown-enforced responses for clean readability.
-- Built with Flask + qwen/qwen3.8-27b + pdfplumber.
+- Built with Flask + nvidia/nemotron-3-ultra-550b-a55b:free + pdfplumber.
 
 ---
 
@@ -44,7 +44,7 @@ They use **qwen/qwen3.8-27b** for text understanding, analysis, and generation.
 |------------|-------------|
 | **Frontend** | HTML, CSS, JavaScript |
 | **Backend** | Flask (Python) |
-| **AI Model** | qwen/qwen3.8-27b |
+| **AI Model** | nvidia/nemotron-3-ultra-550b-a55b:free |
 | **PDF Parsing** | pdfplumber |
 | **Hosting** | Netlify (Frontend), Render for Backend |
 
